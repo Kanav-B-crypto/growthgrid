@@ -1,0 +1,92 @@
+/* Navbar Link Hover */
+.nav-link {
+  color: white;
+  text-decoration: none;
+  font-weight: bold;
+  padding: 5px 10px;
+  border-radius: 4px;
+  transition: background-color 0.2s ease-in-out;
+}
+.nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Modern Checkmark Button */
+.done-btn {
+  width: 100%;
+  padding: 10px;
+  background-color: transparent;
+  color: #2ecc71;
+  border: 2px solid #2ecc71;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 16px;
+  transition: all 0.2s ease-in-out;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.done-btn:hover {
+  background-color: #2ecc71;
+  color: white;
+}
+
+/* Disabled/Completed State */
+.done-btn.completed {
+  background-color: #f0fdf4;
+  color: #15803d;
+  border: 2px solid #bbf7d0;
+  cursor: default;
+}
+.done-btn.completed:hover {
+  background-color: #f0fdf4; /* No hover change when completed */
+}
+
+.done-btn.missed {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 2px solid #fecaca;
+  cursor: default;
+}
+.done-btn.missed:hover {
+  background-color: #fef2f2;
+}
+/* Navbar Link Hover & Active States */
+.nav-link {
+  color: white;
+  text-decoration: none;
+  font-weight: bold;
+  padding: 8px 12px;
+  border-radius: 4px;
+  transition: all 0.2s ease-in-out;
+}
+
+.nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* This targets the page you are currently on */
+.nav-link.active {
+  background-color: #34495e; 
+  color: #3498db; 
+  border-bottom: 3px solid #3498db;
+  border-radius: 4px 4px 0 0;
+}
+
+/* Logout Button Hover */
+.logout-btn {
+  padding: 8px 15px;
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.logout-btn:hover {
+  background-color: #c0392b; /* Darker red on hover */
+}
