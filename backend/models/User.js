@@ -60,5 +60,4 @@ userSchema.index({ _id: 1, "habits.category": 1 });
 userSchema.index({ "habits.title": "text" });
 
 
-
 module.exports = mongoose.model('User', userSchema);

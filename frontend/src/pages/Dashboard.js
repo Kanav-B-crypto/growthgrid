@@ -6,14 +6,18 @@ function Dashboard() {
   const [habits, setHabits] = useState([]);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Work');
-  const [customCategory, setCustomCategory] = useState(''); // NEW: State for custom category
+  const [customCategory, setCustomCategory] = useState(''); 
   const [loading, setLoading] = useState(true);
+
+  // --- NEW SEARCH STATE ---
+  const [searchKeyword, setSearchKeyword] = useState('');
+  const [searchCategory, setSearchCategory] = useState('All'); 
 
   // Editing State
   const [editingHabitId, setEditingHabitId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
   const [editCategory, setEditCategory] = useState('Work');
-  const [editCustomCategory, setEditCustomCategory] = useState(''); // NEW: State for custom edit
+  const [editCustomCategory, setEditCustomCategory] = useState(''); 
 
   const userId = localStorage.getItem('userId');
   
@@ -55,29 +59,31 @@ function Dashboard() {
     return streak;
   };
 
+  // --- EXTRACTED FETCH FUNCTION FOR REUSE ---
+  const fetchAllHabits = async () => {
+    setLoading(true);
+    try {
+      const res = await API.get(`/habits/${userId}`);
+      setHabits(res.data);
+    } catch (err) { console.error(err); }
+    finally { setLoading(false); }
+  };
+
   useEffect(() => {
-    const fetchHabits = async () => {
-      setLoading(true);
-      try {
-        const res = await API.get(`/habits/${userId}`);
-        setHabits(res.data);
-      } catch (err) { console.error(err); }
-      finally { setLoading(false); }
-    };
-    if (userId) fetchHabits();
+    if (userId) fetchAllHabits();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   const addHabit = async (e) => {
     e.preventDefault();
-    // Use the custom category if "Custom" is selected, otherwise use the standard one
     const finalCategory = category === 'Custom' ? customCategory : category;
     
     try {
       const res = await API.post(`/habits/${userId}`, { title, category: finalCategory });
       setHabits(res.data); 
       setTitle('');
-      setCategory('Work'); // Reset after adding
-      setCustomCategory(''); // Reset after adding
+      setCategory('Work'); 
+      setCustomCategory(''); 
     } catch (err) { console.error(err); }
   };
 
@@ -102,7 +108,6 @@ function Dashboard() {
     setEditingHabitId(habit._id); 
     setEditTitle(habit.title); 
     
-    // Check if the habit's category is one of our defaults, otherwise set it to Custom
     if (['Work', 'Study', 'Health'].includes(habit.category)) {
         setEditCategory(habit.category);
         setEditCustomCategory('');
@@ -119,6 +124,34 @@ function Dashboard() {
       setHabits(res.data); 
       setEditingHabitId(null);
     } catch (err) { console.error(err); }
+  };
+
+  // --- NEW SEARCH FUNCTIONS ---
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const res = await API.get(`/habits/${userId}`);
+      const keyword = searchKeyword.trim().toLowerCase();
+      const filteredHabits = res.data.filter((habit) => {
+        const categoryMatch = searchCategory === 'All' || habit.category === searchCategory;
+        const keywordMatch = !keyword ||
+          habit.title.toLowerCase().includes(keyword) ||
+          habit.category.toLowerCase().includes(keyword);
+        return categoryMatch && keywordMatch;
+      });
+      setHabits(filteredHabits);
+    } catch (error) {
+      console.error("Error searching habits:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const clearSearch = () => {
+    setSearchKeyword('');
+    setSearchCategory('All');
+    fetchAllHabits(); // Puts all the habits back on the screen
   };
 
   return (
@@ -151,7 +184,6 @@ function Dashboard() {
               <option value="Custom">Custom...</option>
             </select>
 
-            {/* Conditionally render the custom input field if 'Custom' is selected */}
             {category === 'Custom' && (
                 <input type="text" placeholder="Enter custom type" value={customCategory} onChange={(e) => setCustomCategory(e.target.value)} required style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc', minWidth: '150px' }} />
             )}
@@ -160,6 +192,39 @@ function Dashboard() {
           </form>
         </div>
       )}
+
+      {/* --- NEW SEARCH BAR UI --- */}
+      <div style={{ backgroundColor: '#fff', padding: '15px', borderRadius: '8px', marginBottom: '30px', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
+          <h4 style={{ margin: '0 0 10px 0', color: '#475569' }}>🔍 Filter & Search Database</h4>
+          <form onSubmit={handleSearch} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              
+              <select 
+                  value={searchCategory} 
+                  onChange={(e) => setSearchCategory(e.target.value)}
+                  style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}
+              >
+                  <option value="All">All Categories</option>
+                  <option value="Health">Health</option>
+                  <option value="Work">Work</option>
+                  <option value="Study">Study</option>
+              </select>
+
+              <input 
+                  type="text" 
+                  placeholder="Search habit titles (e.g., water, gym)..." 
+                  value={searchKeyword}
+                  onChange={(e) => setSearchKeyword(e.target.value)}
+                  style={{ flex: 1, padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+              />
+
+              <button type="submit" style={{ padding: '8px 16px', backgroundColor: '#64748b', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
+                  Search
+              </button>
+              <button type="button" onClick={clearSearch} style={{ padding: '8px 16px', backgroundColor: '#f1f5f9', color: '#64748b', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
+                  Clear
+              </button>
+          </form>
+      </div>
 
       {/* Habits Grid */}
       <h3 style={{ color: '#2c3e50' }}>{selectedDate === todayString ? "Active Habits" : "Historical Logs"}</h3>
@@ -170,9 +235,9 @@ function Dashboard() {
         <div style={{ display: 'grid', gap: '15px', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
           {habits.length === 0 ? (
             <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '60px', backgroundColor: '#fff', borderRadius: '12px', border: '2px dashed #e2e8f0' }}>
-              <span style={{ fontSize: '50px' }}>🌱</span>
-              <h3 style={{ color: '#475569', marginTop: '15px' }}>No active habits detected.</h3>
-              <p style={{ color: '#94a3b8' }}>Add your first habit using the form above to begin tracking.</p>
+              <span style={{ fontSize: '50px' }}>🔍</span>
+              <h3 style={{ color: '#475569', marginTop: '15px' }}>No habits match your criteria.</h3>
+              <p style={{ color: '#94a3b8' }}>Try clearing the search or adding a new habit above.</p>
             </div>
           ) : habits.map((habit) => (
             <div key={habit._id} style={{ border: '1px solid #eee', padding: '20px', borderRadius: '12px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)', backgroundColor: 'white' }}>
@@ -188,7 +253,6 @@ function Dashboard() {
                       <option value="Custom">Custom...</option>
                   </select>
 
-                  {/* Custom category input for editing */}
                   {editCategory === 'Custom' && (
                       <input type="text" placeholder="Enter custom type" value={editCustomCategory} onChange={(e) => setEditCustomCategory(e.target.value)} required style={{ width: '100%', boxSizing: 'border-box', padding: '8px', marginBottom: '10px', borderRadius: '4px', border: '1px solid #ccc' }} />
                   )}
